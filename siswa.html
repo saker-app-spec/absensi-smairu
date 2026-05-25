@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Cek Kehadiran Siswa Mandiri</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <style>
+        /* Background Gradasi Elegan Konsisten */
+        body, html { 
+            margin: 0; padding: 0; min-height: 100%; 
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #3b82f6 100%);
+            background-attachment: fixed;
+        }
+        #canvas-animasi { position: fixed; top: 0; left: 0; z-index: 0; pointer-events: none; }
+        .konten-wrapper { position: relative; z-index: 1; }
+        
+        .animasi-popup { animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.15) forwards; }
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.96) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+    </style>
+</head>
+<body class="font-sans antialiased text-white">
+
+    <canvas id="canvas-animasi"></canvas>
+
+    <div class="konten-wrapper flex flex-col justify-between min-h-screen">
+        <header class="bg-slate-900/40 backdrop-blur-md border-b border-white/10 py-4 px-6 sticky top-0 z-50 shadow-lg">
+            <div class="max-w-4xl mx-auto flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white text-lg font-bold shadow-lg shadow-indigo-950/50">
+                        <i class="fa-solid fa-user-graduate"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-sm font-black tracking-tight text-white uppercase">PORTAL DATA SISWA</h1>
+                        <p class="text-[10px] font-bold text-indigo-300 uppercase tracking-widest">SMA Islam An-Nuuru Tirtoyudo</p>
+                    </div>
+                </div>
+                <a href="index.html" class="px-4 py-2 border border-white/10 bg-white/5 hover:bg-white/10 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-chevron-left text-[10px]"></i> Kembali Depan
+                </a>
+            </div>
+        </header>
+
+        <main class="max-w-4xl mx-auto p-4 md:p-6 w-full my-auto text-center">
+            <div class="mb-8 mt-4">
+                <span class="bg-indigo-500/20 text-indigo-300 text-[10px] font-extrabold px-3 py-1.5 rounded-full uppercase tracking-wider border border-indigo-500/30">Akses Umum Transparan</span>
+                <h2 class="text-2xl font-black text-white tracking-tight mt-3">Silakan Cari Nama Kamu</h2>
+                <p class="text-slate-300 text-xs mt-1">Ketikkan namamu untuk mengecek riwayat, rekap absensi harian, dan kustomisasi jangka waktu penalti.</p>
+            </div>
+
+            <div class="mb-6 bg-slate-900/40 backdrop-blur-md p-5 rounded-3xl border border-white/10 shadow-xl max-w-2xl mx-auto flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 text-left">
+                <div>
+                    <h3 class="text-sm font-black text-white flex items-center gap-2"><i class="fa-solid fa-table-cells text-sky-400"></i> Jurnal Kalender Grid Satu Kelas</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Ingin melihat sebaran absen satu kelas penuh? Klik tombol di samping.</p>
+                </div>
+                <button onclick="bukaModalGridSiswa()" class="w-full sm:w-auto bg-sky-600 hover:bg-sky-500 text-white font-bold px-5 py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-lg shadow-sky-950/50 transition-all active:scale-95">
+                    <i class="fa-solid fa-calendar-days"></i> Lihat Jurnal Grid Bulanan
+                </button>
+            </div>
+
+            <div class="bg-slate-900/40 backdrop-blur-md p-5 rounded-3xl border border-white/10 shadow-xl max-w-2xl mx-auto mb-6 text-left">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+                    <div>
+                        <label class="block text-[10px] font-black uppercase text-slate-400 tracking-wider mb-1.5">Pilih Tingkat Kelas</label>
+                        <select id="pilih-kelas-siswa" onchange="lakukanPencarianSiswaOnline()" class="w-full bg-slate-950/40 border border-white/10 rounded-xl px-3 py-2.5 text-xs font-bold text-white focus:outline-none focus:border-indigo-500 cursor-pointer">
+                            <option value="X">Kelas X</option>
+                            <option value="XI">Kelas XI</option>
+                            <option value="XII">Kelas XII</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-[10px] font-black uppercase text-slate-400 tracking-wider mb-1.5">Masukkan Nama Depan / Lengkap</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-500"><i class="fa-solid fa-magnifying-glass text-xs"></i></span>
+                            <input type="text" id="input-pencarian-nama" onkeyup="lakukanPencarianSiswaOnline()" placeholder="Ketik potongan namamu (Contoh: Abdul)..." class="w-full bg-slate-950/40 border border-white/10 rounded-xl pl-9 pr-4 py-2.5 text-xs font-medium focus:outline-none focus:border-indigo-500 text-white placeholder-slate-500">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border-t border-white/5 pt-3.5">
+                    <label class="block text-[10px] font-black uppercase text-slate-400 tracking-wider mb-2 flex items-center gap-1.5"><i class="fa-solid fa-filter text-indigo-400"></i> Filter Jangka Waktu Rekapitulasi (Opsional)</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <span class="text-[9px] font-bold text-slate-400 block mb-1">Mulai Tanggal:</span>
+                            <input type="date" id="filter-tgl-mulai" onchange="lakukanPencarianSiswaOnline()" class="w-full bg-slate-950/40 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-indigo-500 text-center">
+                        </div>
+                        <div>
+                            <span class="text-[9px] font-bold text-slate-400 block mb-1">Sampai Tanggal:</span>
+                            <input type="date" id="filter-tgl-sampai" onchange="lakukanPencarianSiswaOnline()" class="w-full bg-slate-950/40 border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-indigo-500 text-center">
+                        </div>
+                    </div>
+                    <div class="mt-2.5 flex justify-end">
+                        <button type="button" onclick="resetFilterTanggal()" class="text-[10px] font-extrabold text-indigo-400 hover:text-indigo-300 transition-colors flex items-center gap-1 cursor-pointer"><i class="fa-solid fa-arrow-rotate-left"></i> Bersihkan Filter Rentang</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="container-hasil-pencarian" class="max-w-2xl mx-auto space-y-4 text-left">
+                <div id="pesan-panduan" class="text-center p-8 border border-dashed border-white/10 rounded-3xl bg-white/5 text-slate-400 text-xs font-medium">
+                    <i class="fa-solid fa-keyboard text-2xl mb-2 text-white/10 block"></i>
+                    Ketikkan namamu di atas. Sistem langsung terhubung online mencari data di server cloud Google Firebase.
+                </div>
+            </div>
+        </main>
+
+        <footer class="bg-slate-950/20 border-t border-white/5 py-4 text-center text-xs font-semibold text-slate-500">
+            &copy; 2026 E-Absensi SMA Islam An-Nuuru Tirtoyudo.
+        </footer>
+    </div>
+
+    <div id="modal-grid-bulanan" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-6" style="display: none;">
+        <div class="animasi-popup bg-slate-900/90 border border-white/10 w-full h-full max-w-7xl rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+            <div class="p-4 border-b border-white/10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white/5">
+                <div>
+                    <h3 class="text-base font-black text-white flex items-center gap-2"><i class="fa-solid fa-calendar-check text-sky-400"></i> Jurnal Kalender Kehadiran Kelas</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Menampilkan status absen harian asli dari sistem guru.</p>
+                </div>
+                <div class="flex items-center gap-2 w-full sm:w-auto">
+                    <select id="select-bulan-grid" onchange="renderJurnalGridBulananSiswa()" class="bg-slate-800 border border-white/10 font-bold text-xs rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500">
+                        <option value="1">Januari</option><option value="2">Februari</option><option value="3">Maret</option>
+                        <option value="4">April</option><option value="5">Mei</option><option value="6">Juni</option>
+                        <option value="7">Juli</option><option value="8">Agustus</option><option value="9">September</option>
+                        <option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option>
+                    </select>
+                    <button onclick="tutupModalGridSiswa()" class="bg-white/10 hover:bg-white/20 text-white font-bold px-4 py-2 rounded-xl text-xs cursor-pointer transition-colors">Tutup</button>
+                </div>
+            </div>
+            <div class="flex-1 overflow-auto p-4 bg-slate-950/30">
+                <table class="min-w-full divide-y divide-white/10 text-left text-xs bg-transparent border border-white/10 rounded-2xl overflow-hidden">
+                    <thead id="thead-grid-bulan" class="bg-white/5 text-[10px] font-black text-slate-400"></thead>
+                    <tbody id="tbody-grid-bulan" class="divide-y divide-white/5 text-slate-300 font-medium"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Setup Canvas Ambient Background Bola Bergerak
+        const canvas = document.getElementById('canvas-animasi');
+        const ctx = canvas.getContext('2d');
+        function resize() {
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize); resize();
+
+        let bolls = [];
+        for(let i=0; i<15; i++) {
+            bolls.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                dx: (Math.random() - 0.5) * 1.2,
+                dy: (Math.random() - 0.5) * 1.2,
+                r: Math.random() * 15 + 6
+            });
+        }
+
+        function play() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            bolls.forEach(b => {
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.r, 0, Math.PI*2);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+                ctx.fill();
+                ctx.closePath();
+                b.x += b.dx; b.y += b.dy;
+                if (b.x + b.r > canvas.width || b.x - b.r < 0) b.dx = -b.dx;
+                if (b.y + b.r > canvas.height || b.y - b.r < 0) b.dy = -b.dy;
+            });
+            requestAnimationFrame(play);
+        }
+        play();
+
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyDkhMo6-T6aNuFpMaTliZgPZ2hF0lbkUXg",
+            authDomain: "absen-siswa-e3046.firebaseapp.com",
+            databaseURL: "https://absen-siswa-e3046-default-rtdb.asia-southeast1.firebasedatabase.app/",
+            projectId: "absen-siswa-e3046",
+            storageBucket: "absen-siswa-e3046.firebasestorage.app",
+            messagingSenderId: "474422770496",
+            appId: "1:474422770496:web:f584aa09a937c2b9a898a5"
+        };
+        
+        firebase.initializeApp(firebaseConfig);
+        const databaseCloud = firebase.database();
+
+        function amankanFormatFirebase(data) {
+            if (!data) return [];
+            if (Array.isArray(data)) return data;
+            return Object.values(data);
+        }
+
+        function resetFilterTanggal() {
+            document.getElementById('filter-tgl-mulai').value = '';
+            document.getElementById('filter-tgl-sampai').value = '';
+            lakukanPencarianSiswaOnline();
+        }
+
+        // FUNGSI UTAMA PENCARIAN DILENGKAPI DETEKSI FILTER JANGKA WAKTU KUSTOM
+        function lakukanPencarianSiswaOnline() {
+            const kelasDipilih = document.getElementById('pilih-kelas-siswa').value;
+            const kataKunci = document.getElementById('input-pencarian-nama').value.trim().toLowerCase();
+            const containerHasil = document.getElementById('container-hasil-pencarian');
+
+            const tglMulaiRaw = document.getElementById('filter-tgl-mulai').value;
+            const tglSampaiRaw = document.getElementById('filter-tgl-sampai').value;
+
+            if (kataKunci === '') {
+                containerHasil.innerHTML = `
+                    <div id="pesan-panduan" class="text-center p-8 border border-dashed border-white/10 rounded-3xl bg-white/5 text-slate-400 text-xs font-medium">
+                        <i class="fa-solid fa-keyboard text-2xl mb-2 text-white/10 block"></i>
+                        Ketikkan namamu di atas. Sistem langsung terhubung online mencari data di server cloud Google Firebase.
+                    </div>`;
+                return;
+            }
+
+            databaseCloud.ref('sekolah/' + kelasDipilih).once('value').then((snapshot) => {
+                const siswaAktif = amankanFormatFirebase(snapshot.val());
+                const hasilFilter = siswaAktif.filter(s => s.nama && s.nama.toLowerCase().includes(kataKunci));
+
+                if (hasilFilter.length === 0) {
+                    containerHasil.innerHTML = `
+                        <div class="text-center p-8 bg-slate-900/40 border border-white/10 rounded-3xl text-xs font-medium text-slate-400 shadow-sm">
+                            <i class="fa-solid fa-user-slash text-2xl mb-2 text-white/20 block"></i>
+                            Nama tidak ditemukan di server online Kelas ${kelasDipilih}. Periksa ejaan namamu.
+                        </div>`;
+                    return;
+                }
+
+                containerHasil.innerHTML = '';
+                
+                // Variabel Waktu Hari Ini
+                let tglNow = new Date();
+                let keyTanggalHariIni = `${tglNow.getFullYear()}-${String(tglNow.getMonth() + 1).padStart(2, '0')}-${String(tglNow.getDate()).padStart(2, '0')}`;
+                let teksTanggalHariIni = tglNow.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+                hasilFilter.forEach(siswa => {
+                    // Variabel hitung khusus jangka waktu
+                    let totalHadir = 0, totalIzin = 0, totalSakit = 0, totalAlfa = 0;
+                    let apakahMenggunakanFilter = (tglMulaiRaw !== '' && tglSampaiRaw !== '');
+
+                    if (apakahMenggunakanFilter) {
+                        // JIKA FILTER AKTIF: Hitung manual dari riwayat tanggal yang cocok
+                        let tMulai = new Date(tglMulaiRaw);
+                        let tSampai = new Date(tglSampaiRaw);
+
+                        if(siswa.riwayat) {
+                            Object.keys(siswa.riwayat).forEach(tglKunci => {
+                                let tglObjek = new Date(tglKunci);
+                                // Cek apakah tanggal riwayat berada di dalam rentang filter
+                                if (tglObjek >= tMulai && tglObjek <= tSampai) {
+                                    let status = siswa.riwayat[tglKunci];
+                                    if (status === 'H') totalHadir++;
+                                    if (status === 'I') totalIzin++;
+                                    if (status === 'S') totalSakit++;
+                                    if (status === 'A') totalAlfa++;
+                                }
+                            });
+                        }
+                    } else {
+                        // JIKA FILTER KOSONG: Ambil total akumulasi kumulatif semester asli
+                        totalHadir = siswa.hadir || 0;
+                        totalIzin = siswa.izin || 0;
+                        totalSakit = siswa.sakit || 0;
+                        totalAlfa = siswa.alfa || 0;
+                    }
+
+                    const poin = totalAlfa * 3;
+                    
+                    // Deteksi status riwayat khusus hari ini
+                    let inisialHariIni = (siswa.riwayat && siswa.riwayat[keyTanggalHariIni]) ? siswa.riwayat[keyTanggalHariIni] : "-";
+                    let teksStatusHariIni = "Belum di-absen oleh guru piket.";
+                    let warnaTeksStatus = "text-slate-400";
+
+                    if (inisialHariIni === "H") { teksStatusHariIni = "Hadir"; warnaTeksStatus = "text-emerald-400 font-extrabold"; }
+                    if (inisialHariIni === "I") { teksStatusHariIni = "Izin"; warnaTeksStatus = "text-amber-400 font-extrabold"; }
+                    if (inisialHariIni === "S") { teksStatusHariIni = "Sakit"; warnaTeksStatus = "text-sky-400 font-extrabold"; }
+                    if (inisialHariIni === "A") { teksStatusHariIni = "Alpha"; warnaTeksStatus = "text-rose-400 font-extrabold"; }
+
+                    let warnaPoinStatus = "bg-white/5 border-white/10 text-slate-300";
+                    if(poin > 0 && poin <= 5) warnaPoinStatus = "bg-amber-500/10 border-amber-500/20 text-amber-300";
+                    if(poin > 5) warnaPoinStatus = "bg-rose-500/20 border-rose-500/30 text-rose-300";
+
+                    // Teks judul penanda rentang waktu
+                    let subJudulRentang = apakahMenggunakanFilter 
+                        ? `<span class="bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[9px] font-extrabold px-2.5 py-1 rounded-md block mt-1.5 uppercase">Rekap Periode: ${tglMulaiRaw} s/d ${tglSampaiRaw}</span>`
+                        : `<span class="bg-indigo-500/10 text-slate-400 text-[9px] font-bold px-2.5 py-1 rounded-md block mt-1.5 uppercase">Rekap: Akumulasi Total Seluruh Semester</span>`;
+
+                    containerHasil.innerHTML += `
+                        <div class="bg-slate-900/40 backdrop-blur-md border border-white/10 rounded-3xl p-5 shadow-xl animasi-popup">
+                            <div class="flex justify-between items-start border-b border-white/5 pb-3.5 mb-3">
+                                <div>
+                                    <h3 class="font-black text-white text-base flex items-center gap-1.5"><i class="fa-solid fa-id-card-clip text-indigo-400"></i> ${siswa.nama}</h3>
+                                    <p class="text-[10px] font-extrabold text-slate-400 uppercase mt-0.5 tracking-wider">Tingkat Pendidikan: Kelas ${kelasDipilih}</p>
+                                    ${subJudulRentang}
+                                </div>
+                                <span class="bg-indigo-500/20 text-indigo-300 font-extrabold text-[10px] px-2.5 py-1 rounded-lg border border-indigo-500/20 h-fit">Data Sah Murid</span>
+                            </div>
+
+                            <div class="mb-4 p-3.5 bg-white/5 rounded-2xl border border-white/5 text-xs text-slate-200 shadow-inner flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-xl bg-slate-800 flex items-center justify-center text-slate-400"><i class="fa-solid fa-calendar-day"></i></div>
+                                <div>
+                                    <p class="text-slate-400 text-[10px] font-bold uppercase tracking-wider">Keterangan Harian Terkini</p>
+                                    <p class="mt-0.5 font-medium">${siswa.nama} pada <span class="text-slate-300 font-bold">${teksTanggalHariIni}</span> dinyatakan: <span class="${warnaTeksStatus}">${teksStatusHariIni}</span></p>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-4 gap-3 mb-4">
+                                <div class="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-3 text-center">
+                                    <span class="text-[9px] font-black text-emerald-400 block uppercase tracking-wider">Hadir</span>
+                                    <span class="text-xl font-black text-emerald-300 block mt-0.5">${totalHadir}</span>
+                                </div>
+                                <div class="bg-amber-500/10 border border-amber-500/20 rounded-xl p-3 text-center">
+                                    <span class="text-[9px] font-black text-amber-400 block uppercase tracking-wider">Izin</span>
+                                    <span class="text-xl font-black text-amber-300 block mt-0.5">${totalIzin}</span>
+                                </div>
+                                <div class="bg-sky-500/10 border border-sky-500/20 rounded-xl p-3 text-center">
+                                    <span class="text-[9px] font-black text-sky-400 block uppercase tracking-wider">Sakit</span>
+                                    <span class="text-xl font-black text-sky-300 block mt-0.5">${totalSakit}</span>
+                                </div>
+                                <div class="bg-rose-500/10 border border-rose-500/20 rounded-xl p-3 text-center">
+                                    <span class="text-[9px] font-black text-rose-400 block uppercase tracking-wider">Alfa</span>
+                                    <span class="text-xl font-black text-rose-300 block mt-0.5">${totalAlfa}</span>
+                                </div>
+                            </div>
+
+                            <div class="border p-3.5 rounded-2xl flex justify-between items-center ${warnaPoinStatus}">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="text-lg"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                                    <div>
+                                        <h4 class="text-xs font-black tracking-tight uppercase">Poin Pelanggaran Rentang Waktu</h4>
+                                        <p class="text-[9px] font-medium opacity-70 mt-0.5">*Keterangan Tata Tertib: 1 Kali Alfa = Beban 3 Poin Pelanggaran.</p>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-2xl font-black block">${poin}</span>
+                                    <span class="text-[9px] font-black uppercase tracking-widest block opacity-70">Poin</span>
+                                </div>
+                            </div>
+                        </div>`;
+                });
+            });
+        }
+
+        function bukaModalGridSiswa() {
+            document.getElementById('select-bulan-grid').value = new Date().getMonth() + 1;
+            document.getElementById('modal-grid-bulanan').style.display = 'flex';
+            renderJurnalGridBulananSiswa();
+        }
+
+        function tutupModalGridSiswa() { 
+            document.getElementById('modal-grid-bulanan').style.display = 'none'; 
+        }
+
+        function renderJurnalGridBulananSiswa() {
+            const b = parseInt(document.getElementById('select-bulan-grid').value);
+            const kelasDipilih = document.getElementById('pilih-kelas-siswa').value;
+            const tahunAktif = new Date().getFullYear();
+            const jHari = new Date(tahunAktif, b, 0).getDate();
+            
+            databaseCloud.ref('sekolah/' + kelasDipilih).once('value').then((snapshot) => {
+                let siswaAktif = amankanFormatFirebase(snapshot.val());
+                const thead = document.getElementById('thead-grid-bulan');
+                const tbody = document.getElementById('tbody-grid-bulan');
+
+                let head = `<tr class="border-b border-white/10"><th class="p-3">No</th><th class="p-3 min-w-[150px]">Nama Peserta Didik</th>`;
+                for (let d = 1; d <= jHari; d++) head += `<th class="p-1 text-center w-7">${d}</th>`;
+                head += `<th class="p-2 text-center bg-emerald-500/10">H</th><th class="p-2 text-center bg-amber-500/10">I</th><th class="p-2 text-center bg-sky-500/10">S</th><th class="p-2 text-center bg-rose-500/10">A</th></tr>`;
+                thead.innerHTML = head;
+
+                tbody.innerHTML = '';
+                if(siswaAktif.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="${jHari+6}" class="p-10 text-center text-slate-500 font-bold">Belum ada data di kelas ini.</td></tr>`;
+                    return;
+                }
+
+                siswaAktif.forEach((s, idx) => {
+                    let row = `<tr class="hover:bg-white/5"><td class="p-3 text-center border-b border-white/5 font-bold text-slate-500">${idx+1}</td><td class="p-3 font-bold border-b border-white/5 text-white">${s.nama}</td>`;
+                    
+                    let hB = 0, iB = 0, sB = 0, aB = 0;
+                    
+                    for (let d = 1; d <= jHari; d++) {
+                        let strBulan = String(b).padStart(2, '0');
+                        let strHari = String(d).padStart(2, '0');
+                        let tglCek = `${tahunAktif}-${strBulan}-${strHari}`;
+                        
+                        let tglObjek = new Date(tahunAktif, b-1, d);
+                        let tglBatasMulai = new Date(2026, 4, 23);
+
+                        let sim = "-";
+                        if (tglObjek >= tglBatasMulai && s.riwayat && s.riwayat[tglCek]) {
+                            sim = s.riwayat[tglCek];
+                        }
+
+                        if (sim === "H") hB++;
+                        else if (sim === "I") iB++;
+                        else if (sim === "S") sB++;
+                        else if (sim === "A") aB++;
+
+                        let c = sim === "I" ? "text-amber-400 font-black" : sim === "S" ? "text-sky-400 font-black" : sim === "A" ? "text-rose-400 font-black" : (sim === "H" ? "text-emerald-400 font-black" : "text-slate-600 font-medium");
+                        row += `<td class="p-1 text-center border-b border-white/5 text-[10px] ${c}">${sim}</td>`;
+                    }
+                    
+                    row += `<td class="p-2 text-center font-black bg-emerald-500/10 border-b border-white/5 text-emerald-400">${hB}</td>
+                            <td class="p-2 text-center font-black bg-amber-500/10 border-b border-white/5 text-amber-400">${iB}</td>
+                            <td class="p-2 text-center font-black bg-sky-500/10 border-b border-white/5 text-sky-400">${sB}</td>
+                            <td class="p-2 text-center font-black bg-rose-500/10 border-b border-white/5 text-rose-400">${aB}</td></tr>`;
+                    tbody.innerHTML += row;
+                });
+            });
+        }
+    </script>
+</body>
+</html>

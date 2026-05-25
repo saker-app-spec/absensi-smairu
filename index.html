@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMA Islam An-Nuuru Tirtoyudo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Background Gradasi Elegan */
+        body, html { 
+            margin: 0; padding: 0; overflow: hidden; height: 100%; 
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #3b82f6 100%);
+        }
+        #canvas-animasi { position: absolute; top: 0; left: 0; z-index: 0; }
+        .konten-utama { 
+            position: relative; z-index: 1; height: 100vh; display: flex; 
+            flex-direction: column; align-items: center; justify-content: center; 
+            color: white;
+        }
+        .fade-in { animation: fadeIn 2s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <canvas id="canvas-animasi"></canvas>
+
+    <div class="konten-utama p-6 text-center">
+        <h1 class="text-4xl md:text-6xl font-black mb-4 fade-in tracking-tight">SMA Islam An-Nuuru Tirtoyudo</h1>
+        <p class="text-lg md:text-xl text-blue-100 font-medium mb-12 fade-in">Web Rekapitulasi Kehadiran Siswa SMA Islam An-Nuuru Tirtoyudo</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-2xl fade-in">
+            <a href="siswa.html" class="bg-white/10 backdrop-blur-lg p-6 rounded-3xl shadow-2xl border border-white/20 hover:bg-white/20 transition-all flex flex-col items-center justify-center gap-3 group">
+                <div class="w-12 h-12 bg-white/10 rounded-2xl flex items-center justify-center text-xl shadow-inner group-hover:scale-110 transition-transform">
+                    <i class="fa-solid fa-user-graduate text-indigo-300"></i>
+                </div>
+                <h3 class="font-bold text-lg">Portal Siswa</h3>
+            </a>
+            
+            <button onclick="loginAdmin()" class="bg-blue-600/80 backdrop-blur-lg p-6 rounded-3xl shadow-2xl border border-blue-400 hover:bg-blue-500 transition-all flex flex-col items-center justify-center gap-3 group text-left cursor-pointer">
+                <div class="w-12 h-12 bg-white/10 rounded-2xl flex items-center justify-center text-xl shadow-inner group-hover:scale-110 transition-transform mx-auto">
+                    <i class="fa-solid fa-user-tie text-sky-300"></i>
+                </div>
+                <h3 class="font-bold text-lg text-center w-full">Panel Guru</h3>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Setup Canvas Background Bola Bergerak Bebas Seluruh Layar
+        const canvas = document.getElementById('canvas-animasi');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let bola = [];
+        for(let i=0; i<15; i++) {
+            bola.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                dx: (Math.random() - 0.5) * 1.5,
+                dy: (Math.random() - 0.5) * 1.5,
+                r: Math.random() * 15 + 5
+            });
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            bola.forEach(b => {
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.r, 0, Math.PI*2);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+                ctx.fill();
+                ctx.closePath();
+
+                b.x += b.dx;
+                b.y += b.dy;
+
+                // Pantulan lembut di tepi layar
+                if (b.x + b.r > canvas.width || b.x - b.r < 0) b.dx = -b.dx;
+                if (b.y + b.r > canvas.height || b.y - b.r < 0) b.dy = -b.dy;
+            });
+
+            requestAnimationFrame(draw);
+        }
+        draw();
+
+        // Fungsi Autentikasi Keamanan Akses Guru (Admin)
+        function loginAdmin() {
+            let usernameInput = prompt("Masukkan Username Guru / Admin:");
+            
+            // Jika user menekan tombol batal/cancel
+            if (usernameInput === null) return; 
+
+            let passwordInput = prompt("Masukkan Password:");
+            if (passwordInput === null) return;
+
+            // Validasi Kunci Akun Sesuai Permintaan
+            if (usernameInput.trim() === "resiwahyuh" && passwordInput.trim() === "wakasis") {
+                alert("Login Berhasil! Selamat datang di Panel Administrasi Guru.");
+                window.location.href = "dashboard.html";
+            } else {
+                alert("Username atau Password Salah! Akses ditolak.");
+            }
+        }
+    </script>
+</body>
+</html>
